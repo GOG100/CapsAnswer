@@ -7,7 +7,6 @@ on:
 
 permissions:
   contents: write
-  id-token: write
 
 concurrency:
   group: release-${{ github.ref }}
@@ -94,45 +93,6 @@ jobs:
       - name: Build CapsAnswer.exe
         if: steps.check_tag.outputs.skip != 'true'
         run: go build -trimpath -ldflags "-H windowsgui -s -w" -o CapsAnswer.exe .
-
-      - name: Upload unsigned artifact for SignPath
-        if: steps.check_tag.outputs.skip != 'true'
-        id: upload_unsigned
-        uses: actions/upload-artifact@v4
-        with:
-          name: unsigned-capsanswer
-          path: CapsAnswer.exe
-          retention-days: 1
-
-      - name: Sign CapsAnswer.exe with SignPath
-        if: steps.check_tag.outputs.skip != 'true'
-        uses: signpath/github-action-submit-signing-request@v2
-        with:
-          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
-          organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
-          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'CapsAnswer' }}
-          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
-          github-artifact-id: ${{ steps.upload_unsigned.outputs.artifact-id }}
-          wait-for-completion: true
-          output-artifact-directory: ./signed
-        continue-on-error: true
-
-      - name: Use signed binary if available
-        if: steps.check_tag.outputs.skip != 'true'
-        shell: pwsh
-        run: |
-          if (Test-Path "./signed/CapsAnswer.exe") {
-            $sig = Get-AuthenticodeSignature -FilePath "./signed/CapsAnswer.exe"
-            Write-Host "Signature status: $($sig.Status) | Signer: $($sig.SignerCertificate.Subject)"
-            if ($sig.Status -eq 'Valid') {
-              Copy-Item -Path "./signed/CapsAnswer.exe" -Destination "./CapsAnswer.exe" -Force
-              Write-Host "Using signed binary."
-            } else {
-              Write-Warning "Signed binary has invalid signature; releasing unsigned binary."
-            }
-          } else {
-            Write-Warning "No signed binary found; releasing unsigned binary."
-          }
 
       - name: Generate SHA256 checksum
         if: steps.check_tag.outputs.skip != 'true'
