@@ -55,7 +55,7 @@ Read this carefully before using CapsAnswer:
 1. **Clone the repository**:
 
    ```cmd
-   git clone https://github.com/<your-username>/CapsAnswer.git
+   git clone https://github.com/GOG100/CapsAnswer.git
    cd CapsAnswer
    ```
 
