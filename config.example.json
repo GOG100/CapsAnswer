@@ -1,0 +1,15 @@
+{
+  "hotkey": "shift+alt+c",
+  "led_key": "capslock",
+  "api_key": "",
+  "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/",
+  "model": "gemini-3.5-flash-lite",
+  "model_fallbacks": ["gemini-3.5-flash-lite", "gemini-3.5-flash"],
+  "max_width": 1600,
+  "jpeg_quality": 80,
+  "flash_on_ms": 400,
+  "flash_off_ms": 450,
+  "answer_gap_ms": 1300,
+  "extra_instruction": "",
+  "debug": false
+}
