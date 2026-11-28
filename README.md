@@ -36,7 +36,7 @@ Read this carefully before using CapsAnswer:
   - Prefer setting the `CAPSANSWER_API_KEY` environment variable rather than storing your key in `config.json`.
   - If you use `config.json`, keep it out of version control (it is listed in `.gitignore`) and avoid placing the app in a shared directory, as Windows file permissions are inherited from the folder.
 - **Local Logging (`capsanswer.log`)**: By default (`"debug": false`), CapsAnswer logs only startup/shutdown events, HTTP status codes, and parsed answer numbers. Raw model replies and HTTP error bodies are logged only when `"debug": true` is enabled.
-- **Windows Defender / SmartScreen**: Unsigned binaries built with `-H windowsgui -s -w` that register global hotkeys, capture the screen, and inject keyboard events may trigger heuristic AV/SmartScreen warnings. Building from source is recommended.
+- **Windows Defender / SmartScreen**: Official release binaries are intended to be Authenticode-signed via [SignPath.io](https://signpath.io/) (see the Code Signing Policy in [SECURITY.md](SECURITY.md)). Always verify `CapsAnswer.exe.sha256` (`Get-FileHash .\CapsAnswer.exe -Algorithm SHA256` in PowerShell). If you download an unsigned build or see a SmartScreen prompt, you can build from source or run `Unblock-File .\CapsAnswer.exe` after verifying the checksum.
 - **Responsible Use**: Use CapsAnswer only in authorized environments and in compliance with applicable terms of service, institutional policies, and local laws.
 
 ---

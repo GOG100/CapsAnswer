@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   release:
-    name: Build and Release Windows Binary
+    name: Build, Sign, and Release Windows Binary
     runs-on: windows-latest
     steps:
       - name: Checkout repository
@@ -47,17 +47,6 @@ jobs:
           go vet ./...
           go test -v ./...
 
-      - name: Build CapsAnswer.exe
-        if: steps.check_tag.outputs.skip != 'true'
-        run: go build -trimpath -ldflags "-H windowsgui -s -w" -o CapsAnswer.exe .
-
-      - name: Generate SHA256 checksum
-        if: steps.check_tag.outputs.skip != 'true'
-        shell: pwsh
-        run: |
-          $hash = (Get-FileHash -Path "CapsAnswer.exe" -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$hash  CapsAnswer.exe`n" | Set-Content -Path "CapsAnswer.exe.sha256" -Encoding ascii -NoNewline
-
       - name: Compute next semver tag
         if: steps.check_tag.outputs.skip != 'true'
         id: version
@@ -75,13 +64,87 @@ jobs:
             }
           }
           if ($parsed.Count -eq 0) {
-            $nextTag = "v0.1.0"
+            $major = 0; $minor = 1; $patch = 0
           } else {
             $latest = $parsed | Sort-Object -Property Major, Minor, Patch -Descending | Select-Object -First 1
-            $nextTag = "v$($latest.Major).$($latest.Minor).$($latest.Patch + 1)"
+            $major = $latest.Major
+            $minor = $latest.Minor
+            $patch = $latest.Patch + 1
           }
+          $nextTag = "v$major.$minor.$patch"
           Write-Host "Next release tag: $nextTag"
           "tag=$nextTag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "ver_comma=$major,$minor,$patch,0" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "ver_str=$major.$minor.$patch.0" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Embed Windows version info and manifest
+        if: steps.check_tag.outputs.skip != 'true'
+        shell: pwsh
+        run: |
+          if (Get-Command windres -ErrorAction SilentlyContinue) {
+            windres -F pe-x86-64 -O coff `
+              -DAPP_VER_COMMA="${{ steps.version.outputs.ver_comma }}" `
+              -DAPP_VER_STR="`"${{ steps.version.outputs.ver_str }}`"" `
+              -i CapsAnswer.rc -o CapsAnswer_windows_amd64.syso
+          } else {
+            Write-Warning "windres not found; building without embedded PE version resource."
+          }
+
+      - name: Build CapsAnswer.exe
+        if: steps.check_tag.outputs.skip != 'true'
+        run: go build -trimpath -ldflags "-H windowsgui -s -w" -o CapsAnswer.exe .
+
+      - name: Upload unsigned artifact for SignPath
+        if: steps.check_tag.outputs.skip != 'true'
+        id: upload_unsigned
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-capsanswer
+          path: CapsAnswer.exe
+          retention-days: 1
+
+      - name: Sign CapsAnswer.exe with SignPath
+        if: steps.check_tag.outputs.skip != 'true' && env.SIGNPATH_API_TOKEN != '' && env.SIGNPATH_ORGANIZATION_ID != ''
+        env:
+          SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+          SIGNPATH_ORGANIZATION_ID: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'CapsAnswer' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
+          github-artifact-id: ${{ steps.upload_unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: ./signed
+
+      - name: Verify Authenticode signature
+        if: steps.check_tag.outputs.skip != 'true'
+        env:
+          SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+          SIGNPATH_ORGANIZATION_ID: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
+        shell: pwsh
+        run: |
+          if ($env:SIGNPATH_API_TOKEN -and $env:SIGNPATH_ORGANIZATION_ID) {
+            if (-not (Test-Path "./signed/CapsAnswer.exe")) {
+              throw "Signed artifact ./signed/CapsAnswer.exe was not produced by SignPath."
+            }
+            Copy-Item -Path "./signed/CapsAnswer.exe" -Destination "./CapsAnswer.exe" -Force
+            $sig = Get-AuthenticodeSignature -FilePath "./CapsAnswer.exe"
+            Write-Host "Signature status: $($sig.Status) | Signer: $($sig.SignerCertificate.Subject)"
+            if ($sig.Status -ne 'Valid') {
+              throw "Authenticode signature verification failed with status: $($sig.Status)"
+            }
+          } else {
+            Write-Warning "SIGNPATH_API_TOKEN or SIGNPATH_ORGANIZATION_ID is not configured; releasing unsigned binary."
+          }
+
+      - name: Generate SHA256 checksum
+        if: steps.check_tag.outputs.skip != 'true'
+        shell: pwsh
+        run: |
+          $hash = (Get-FileHash -Path "CapsAnswer.exe" -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  CapsAnswer.exe`n" | Set-Content -Path "CapsAnswer.exe.sha256" -Encoding ascii -NoNewline
 
       - name: Create GitHub Release
         if: steps.check_tag.outputs.skip != 'true'
