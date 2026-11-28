@@ -1,5 +1,6 @@
 # Built binaries
 *.exe
+*.syso
 *.test
 
 # Local configuration & secrets (never commit API keys)

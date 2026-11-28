@@ -21,3 +21,10 @@ When reporting, please include:
 - **Transport Security**: Remote `base_url` endpoints must use `https://`. Plain `http://` is restricted to loopback addresses (`localhost`, `127.0.0.1`, `[::1]`).
 - **Screen Capture Scope**: Triggering the hotkey captures the entire Windows virtual desktop across all monitors and sends the encoded JPEG to the configured `base_url`.
 - **Logging**: By default (`"debug": false`), raw model responses and HTTP error bodies are not written to `capsanswer.log`.
+
+## Code Signing Policy
+
+Free code signing is provided by [SignPath.io](https://signpath.io/), using a certificate by [SignPath Foundation](https://signpath.org/).
+
+- **Signers & Approvers**: Release binaries are built and submitted exclusively from the automated [Release workflow](.github/workflows/release.yml) on `main`, with signing requests and repository changes reviewed/approved by the project maintainers.
+- **Privacy Policy**: CapsAnswer does not collect or transmit telemetry; screenshots are sent only to the user-configured `base_url` when the hotkey is triggered.
