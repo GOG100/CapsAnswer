@@ -23,13 +23,13 @@ BEGIN
     BEGIN
         BLOCK "040904B0"
         BEGIN
-            VALUE "FileDescription",  "CapsAnswer - Keyboard LED Multiple-Choice Helper\0"
-            VALUE "FileVersion",      APP_VER_STR "\0"
-            VALUE "InternalName",     "CapsAnswer\0"
-            VALUE "LegalCopyright",   "MIT License\0"
-            VALUE "OriginalFilename", "CapsAnswer.exe\0"
-            VALUE "ProductName",      "CapsAnswer\0"
-            VALUE "ProductVersion",   APP_VER_STR "\0"
+            VALUE "FileDescription",  "CapsAnswer - Keyboard LED Multiple-Choice Helper"
+            VALUE "FileVersion",      APP_VER_STR
+            VALUE "InternalName",     "CapsAnswer"
+            VALUE "LegalCopyright",   "MIT License"
+            VALUE "OriginalFilename", "CapsAnswer.exe"
+            VALUE "ProductName",      "CapsAnswer"
+            VALUE "ProductVersion",   APP_VER_STR
         END
     END
     BLOCK "VarFileInfo"

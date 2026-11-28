@@ -82,9 +82,11 @@ jobs:
         shell: pwsh
         run: |
           if (Get-Command windres -ErrorAction SilentlyContinue) {
+            $verStr = "${{ steps.version.outputs.ver_str }}"
+            $verComma = "${{ steps.version.outputs.ver_comma }}"
             windres -F pe-x86-64 -O coff `
-              -DAPP_VER_COMMA="${{ steps.version.outputs.ver_comma }}" `
-              -DAPP_VER_STR="`"${{ steps.version.outputs.ver_str }}`"" `
+              "-DAPP_VER_COMMA=$verComma" `
+              "-DAPP_VER_STR=\`"$verStr\`"" `
               -i CapsAnswer.rc -o CapsAnswer_windows_amd64.syso
           } else {
             Write-Warning "windres not found; building without embedded PE version resource."
