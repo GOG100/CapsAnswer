@@ -1,0 +1,98 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build and Release Windows Binary
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check for existing release tag on HEAD
+        id: check_tag
+        shell: pwsh
+        run: |
+          $existing = git tag --points-at HEAD --list "v[0-9]*.[0-9]*.[0-9]*"
+          if ($existing) {
+            Write-Host "HEAD is already tagged ($existing); skipping release."
+            "skip=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          } else {
+            "skip=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          }
+
+      - name: Setup Go
+        if: steps.check_tag.outputs.skip != 'true'
+        uses: actions/setup-go@v7
+        with:
+          go-version: "1.21"
+
+      - name: Vet and test
+        if: steps.check_tag.outputs.skip != 'true'
+        run: |
+          go vet ./...
+          go test -v ./...
+
+      - name: Build CapsAnswer.exe
+        if: steps.check_tag.outputs.skip != 'true'
+        run: go build -trimpath -ldflags "-H windowsgui -s -w" -o CapsAnswer.exe .
+
+      - name: Generate SHA256 checksum
+        if: steps.check_tag.outputs.skip != 'true'
+        shell: pwsh
+        run: |
+          $hash = (Get-FileHash -Path "CapsAnswer.exe" -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  CapsAnswer.exe`n" | Set-Content -Path "CapsAnswer.exe.sha256" -Encoding ascii -NoNewline
+
+      - name: Compute next semver tag
+        if: steps.check_tag.outputs.skip != 'true'
+        id: version
+        shell: pwsh
+        run: |
+          $tags = git tag --list "v[0-9]*.[0-9]*.[0-9]*"
+          $parsed = @()
+          foreach ($t in $tags) {
+            if ($t -match '^v(\d+)\.(\d+)\.(\d+)$') {
+              $parsed += [PSCustomObject]@{
+                Major = [int]$Matches[1]
+                Minor = [int]$Matches[2]
+                Patch = [int]$Matches[3]
+              }
+            }
+          }
+          if ($parsed.Count -eq 0) {
+            $nextTag = "v0.1.0"
+          } else {
+            $latest = $parsed | Sort-Object -Property Major, Minor, Patch -Descending | Select-Object -First 1
+            $nextTag = "v$($latest.Major).$($latest.Minor).$($latest.Patch + 1)"
+          }
+          Write-Host "Next release tag: $nextTag"
+          "tag=$nextTag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Create GitHub Release
+        if: steps.check_tag.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $tag = "${{ steps.version.outputs.tag }}"
+          gh release create $tag `
+            CapsAnswer.exe `
+            CapsAnswer.exe.sha256 `
+            --title $tag `
+            --generate-notes `
+            --target $env:GITHUB_SHA
