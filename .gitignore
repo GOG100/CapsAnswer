@@ -4,13 +4,17 @@
 
 # Local configuration & secrets (never commit API keys)
 config.json
+config.*.json
+!config.example.json
 .env
 *.env
 *.key
 *.pem
 
-# Runtime logs
+# Runtime logs & temp files
 *.log
+*.bak
+*.tmp
 
 # OS / IDE / tool metadata
 .DS_Store

@@ -1,4 +1,4 @@
-# CapsAnswer (Windows)
+# CapsAnswer
 
 CapsAnswer is a lightweight, zero-dependency Go utility for Windows that captures the screen on a global hotkey, queries an OpenAI-compatible vision model for multiple-choice question answers, and answers by blinking a keyboard LED (`Caps Lock`, `Scroll Lock`, or `Num Lock`).
 
@@ -55,8 +55,8 @@ Read this carefully before using CapsAnswer:
 1. **Clone the repository**:
 
    ```cmd
-   git clone https://github.com/<your-username>/CapsAnswer_Win.git
-   cd CapsAnswer_Win
+   git clone https://github.com/<your-username>/CapsAnswer.git
+   cd CapsAnswer
    ```
 
 2. **Build `CapsAnswer.exe`**:
